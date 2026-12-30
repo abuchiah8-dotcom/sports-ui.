@@ -1,0 +1,15 @@
+{
+  "matches": [
+    {
+      "id": "1",
+      "sport": "football",
+      "league": "Champions League",
+      "team_a": "Real Madrid",
+      "team_b": "Inter",
+      "status": "live",
+      "servers": [
+        { "name": "Server 1", "url": "https://example.com/1.m3u8" }
+      ]
+    }
+  ]
+}
