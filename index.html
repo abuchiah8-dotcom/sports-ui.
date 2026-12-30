@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>البث الرياضي</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0b0f17;
+      color: #f3f4f6;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+    .refresh {
+      background: #1f2937;
+      color: #fff;
+      border: 1px solid #374151;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 14px;
+    }
+    .tab {
+      background: #151c28;
+      color: #cbd5e1;
+      border: 1px solid #263244;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    .tab.active {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #fff;
+      font-weight: 700;
+    }
+    .card {
+      background: #121824;
+      border: 1px solid #222d40;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 8px;
+    }
+    .live {
+      background: #dc2626;
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .teams {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 6px 0 12px;
+    }
+    .servers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .server-btn {
+      display: inline-block;
+      text-decoration: none;
+      background: #1d4ed8;
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .empty {
+      text-align: center;
+      color: #94a3b8;
+      padding: 28px 12px;
+      background: #121824;
+      border-radius: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>مواجهات اليوم</h1>
+    <button class="refresh" onclick="loadMatches()">تحديث</button>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-sport="all" onclick="setSport('all', this)">الكل</button>
+    <button class="tab" data-sport="football" onclick="setSport('football', this)">كرة القدم</button>
+    <button class="tab" data-sport="ufc" onclick="setSport('ufc', this)">UFC</button>
+    <button class="tab" data-sport="boxing" onclick="setSport('boxing', this)">ملاكمة</button>
+  </div>
+
+  <div id="matches">جاري تحميل المواجهات...</div>
+
+  <script>
+    // ضع رابط Raw الخاص بـ matches.json هنا
+    const MATCHES_JSON_URL = "";
+
+    let matchesData = [];
+    let currentSport = "all";
+
+    async function loadMatches() {
+      const container = document.getElementById("matches");
+      container.innerHTML = '<div class="empty">جاري تحميل المواجهات...</div>';
+
+      try {
+        const res = await fetch(MATCHES_JSON_URL + "?t=" + Date.now());
+        const data = await res.json();
+        matchesData = Array.isArray(data.matches) ? data.matches : [];
+        renderMatches();
+      } catch (err) {
+        container.innerHTML = '<div class="empty">تعذر جلب البيانات، تأكد من رابط Raw.</div>';
+      }
+    }
+
+    function setSport(sport, btn) {
+      currentSport = sport;
+      document.querySelectorAll(".tab").forEach(el => el.classList.remove("active"));
+      btn.classList.add("active");
+      renderMatches();
+    }
+
+    function renderMatches() {
+      const container = document.getElementById("matches");
+      const filtered = currentSport === "all"
+        ? matchesData
+        : matchesData.filter(m => (m.sport || "").toLowerCase() === currentSport);
+
+      if (!filtered.length) {
+        container.innerHTML = '<div class="empty">لا توجد مواجهات في هذا القسم حالياً.</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(m => {
+        const isLive = (m.status || "").toLowerCase() === "live";
+        const servers = Array.isArray(m.servers) ? m.servers : [];
+
+        return `
+          <div class="card">
+            <div class="meta">
+              <span>${m.league || ""}</span>
+              <span class="${isLive ? "live" : ""}">${isLive ? "مباشر" : (m.status || "")}</span>
+            </div>
+            <div class="teams">${m.team_a || ""} vs ${m.team_b || ""}</div>
+            <div class="servers">
+              ${servers.map(s => `<a class="server-btn" href="${s.url}" target="_blank" rel="noopener">${s.name || "سيرفر"}</a>`).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    loadMatches();
+  </script>
+</body>
+</html>
